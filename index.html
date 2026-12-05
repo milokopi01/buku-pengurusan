@@ -2,6 +2,7 @@
 <html lang="ms">
 <head>
   <meta charset="UTF-8">
+  <script>const SHEET_WEB_APP_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbyLBo__xAjl3Balki7TUKgR8iNR4w_hndYDnJdVtZ7b9mxRm2M4YbeZqotKAqjvc1SO2Q/exec";</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Buku Pengurusan Digital SK Selama (K) 2027</title>
   <link rel="preconnect" href="https://gemini-static.likeky.com/gemini/fonts-googleapis">
@@ -1062,9 +1063,7 @@
         </div>
 
         <div class="space-y-2">
-          <label for="sheetUrlInput" class="block font-bold text-slate-800">URL Web App Google Sheet</label>
-          <input id="sheetUrlInput" type="url" placeholder="https://script.google.com/macros/s/…/exec"
-            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
+          <div class="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 font-semibold text-emerald-800">Sambungan Google Sheet sudah ditetapkan dalam app</div>
           <label for="deviceNameInput" class="block font-bold text-slate-800">Nama Anda / Peranti Ini (dipapar sebagai &ldquo;dikemaskini oleh&rdquo;)</label>
           <input id="deviceNameInput" type="text" placeholder="Contoh: Naim — Telefon"
             class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600">
@@ -1074,7 +1073,7 @@
             <button id="saveSyncSettingsBtn" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold">Simpan Tetapan</button>
             <button id="pushToSheetBtn" class="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-bold">Muat Naik Kandungan Semasa ke Sheet</button>
           </div>
-          <p class="text-[11px] text-slate-500">URL disimpan dalam peranti ini. Setiap peranti yang digunakan untuk menyunting perlu menampal URL yang sama sekali sahaja dalam Tetapan ini.</p>
+          <p class="text-[11px] text-slate-500">Sambungan Google Sheet sudah ditetapkan dalam app — tiada tetapan tambahan diperlukan pada peranti ini.</p>
         </div>
 
         <div class="space-y-2">
@@ -1086,11 +1085,9 @@
             <li><strong>Tampal Code.gs:</strong> padam semua kod sedia ada dalam editor Apps Script, tampal <strong>keseluruhan</strong> kod Code.gs (Versi 3) di bawah, <strong>isi <span class="font-mono">SPREADSHEET_ID</span> pada baris pertama kod dengan ID Sheet langkah 2</strong>, kemudian Simpan (Ctrl+S).</li>
             <li><strong>Deploy Web App:</strong> klik <strong>Deploy &rarr; New deployment &rarr; ikon gear (Select type) &rarr; Web app</strong>. Tetapkan <strong>Execute as: Me</strong> dan <strong>Who has access: Anyone</strong> — pilih <strong>&ldquo;Anyone&rdquo;</strong> tepat, <span class="text-rose-700 font-semibold">BUKAN &ldquo;Anyone with Google account&rdquo;</span> (pilihan itu masih memerlukan log masuk, jadi Uji Sambungan akan GAGAL).</li>
             <li><strong>Benarkan kebenaran:</strong> klik <strong>Deploy &rarr; Authorize access &rarr; pilih akaun anda &rarr; Allow</strong>. Jika nampak amaran <em>&ldquo;Google hasn&rsquo;t verified this app&rdquo;</em>, klik <strong>Advanced &rarr; Go to project &rarr; Allow</strong>.</li>
-            <li><strong>Salin URL Web App</strong> yang berakhir dengan <span class="font-mono">/exec</span> dari kotak &ldquo;Web app URL&rdquo;.</li>
-            <li><strong>Uji URL dahulu:</strong> tampal URL itu dalam tab pelayar baharu bersama <span class="font-mono">?action=ping</span> di hujungnya — anda mesti nampak teks JSON seperti <span class="font-mono">{&ldquo;ok&rdquo;:true,...,&ldquo;sheet&rdquo;:&ldquo;Buku Pengurusan SK Selama (K) 2027&rdquo;}</span>. Jika <span class="font-mono">&ldquo;ok&rdquo;:false</span>, mesej <span class="font-mono">error</span> dalam JSON itu menyatakan punca sebenar. Jika yang muncul ialah halaman log masuk Google, tetapan akses pada langkah 5 salah — betulkan dahulu.</li>
-            <li><strong>Tampal URL</strong> dalam medan &ldquo;URL Web App Google Sheet&rdquo; di atas &rarr; tekan <strong>Uji Sambungan</strong> (mesti BERJAYA) &rarr; tekan <strong>Simpan Tetapan</strong>.</li>
+            <li><strong>Sambungan sudah ditetapkan:</strong> Sambungan Google Sheet sudah ditetapkan dalam app. Tekan <strong>Uji Sambungan</strong> di atas (mesti BERJAYA) untuk sahkan sambungan berfungsi, kemudian tekan <strong>Simpan Tetapan</strong>.</li>
             <li><strong>Salinan bersama pertama:</strong> tekan <strong>Muat Naik Kandungan Semasa ke Sheet</strong>. Tab <span class="font-mono">DATA_BUKU</span> akan dicipta automatik dalam Sheet. Selepas itu, semua pengguna yang membuka pautan buku ini dan memasukkan kata laluan akan memuat kandungan yang sama dari Sheet.</li>
-            <li class="text-slate-500">Nota kemas kini kod: jika Code.gs ditukar kemudian hari, guna <strong>Deploy &rarr; Manage deployments &rarr; Edit (ikon pensel) &rarr; Version: New version &rarr; Deploy</strong> supaya URL kekal sama. <strong>Jangan</strong> buat New deployment baharu — URL akan berubah dan semua peranti perlu tampal URL baharu.</li>
+            <li class="text-slate-500">Nota kemas kini kod: jika Code.gs ditukar kemudian hari, guna <strong>Deploy &rarr; Manage deployments &rarr; Edit (ikon pensel) &rarr; Version: New version &rarr; Deploy</strong> supaya sambungan kekal sama. <strong>Jangan</strong> buat New deployment baharu.</li>
           </ol>
         </div>
 
@@ -1293,8 +1290,7 @@ function doPost(e) {
     const COVER_MIGRATION_KEY = "sks_cover_2027_premium_v1";
     const WEIGHTS_KEY = "sks_workload_weights_v1";
     // === SAMBUNGAN GOOGLE SHEET (DATA DIKONGSI) ===
-    // URL lalai boleh ditanam di sini; Master Admin juga boleh menukar URL dalam Tetapan Master Admin (disimpan dalam peranti dan mengatasi nilai ini).
-    const SHEET_WEB_APP_URL_DEFAULT = "";
+    // Sambungan Google Sheet ditetapkan dalam app pada baris ke-5 fail ini (SHEET_WEB_APP_URL_DEFAULT) — pengguna tidak perlu memasukkan sebarang URL.
     const SHEET_URL_KEY = "sks_sheet_webapp_url_v1";
     const SHEET_META_KEY = "sks_sheet_meta_v1";
     const DEVICE_LABEL_KEY = "sks_device_label_v1";
@@ -1479,9 +1475,7 @@ function doPost(e) {
     }
 
     function getSheetUrl() {
-      let u = "";
-      try { u = localStorage.getItem(SHEET_URL_KEY) || ""; } catch (e) {}
-      return (u || SHEET_WEB_APP_URL_DEFAULT || "").trim();
+      return (SHEET_WEB_APP_URL_DEFAULT || "").trim();
     }
 
     function getDeviceLabel() {
@@ -1561,9 +1555,9 @@ function doPost(e) {
         case "server": return "Code.gs menjawab tetapi melaporkan ralat pada Sheet.";
         case "script": return "Apps Script memulangkan halaman ralat — selalunya kerana SPREADSHEET_ID dalam Code.gs belum diisi dengan ID Sheet yang betul, kod belum disimpan, atau kebenaran belum dibenarkan (Authorize access → Allow).";
         case "timeout": return "Masa tamat (25 saat) — Web App terlalu lambat menjawab. Cuba lagi sekejap lagi.";
-        case "network": return "Tidak dapat mencapai URL tersebut — semak URL ialah URL deployment yang berakhir /exec dan sambungan internet aktif.";
-        case "http": return "Web App menjawab dengan status HTTP luar jangka — pastikan deployment masih wujud dan URL disalin penuh dari kotak \u201CWeb app URL\u201D.";
-        default: return "Jawapan Web App tidak dapat dibaca — pastikan URL ialah URL deployment /exec terkini dan Code.gs Versi 3 sudah di-deploy sebagai New version.";
+        case "network": return "Tidak dapat mencapai sambungan Google Sheet — semak sambungan internet aktif dan cuba lagi.";
+        case "http": return "Sambungan Google Sheet menjawab dengan status luar jangka — pastikan deployment Web App masih wujud dan aktif.";
+        default: return "Jawapan sambungan tidak dapat dibaca — pastikan Code.gs Versi 3 sudah di-deploy sebagai New version.";
       }
     }
     // Sebab ralat terperinci (nama Code.gs, URL, langkah baiki) hanya dipaparkan dalam sesi Master Admin;
@@ -1571,7 +1565,7 @@ function doPost(e) {
     function syncReason(err) {
       if (!masterAdminUnlocked) return "Sambungan ke Google Sheet terganggu. Sila maklumkan kepada Master Admin.";
       if (err && err.kind === "server" && err.serverMessage) return "Code.gs melaporkan: " + err.serverMessage;
-      return (err && err.kind) ? gasErrorMessage(err.kind) : "Semak internet / URL Web App dalam Tetapan Master Admin.";
+      return (err && err.kind) ? gasErrorMessage(err.kind) : "Semak sambungan internet anda.";
     }
     function gasServerError(data) {
       const e = new Error("gas");
@@ -1816,7 +1810,6 @@ function doPost(e) {
 
     // Modal Tetapan Master Admin (sambungan Google Sheet & Code.gs)
     function openSyncModal() {
-      document.getElementById("sheetUrlInput").value = getSheetUrl();
       document.getElementById("deviceNameInput").value = getDeviceLabel();
       const ta = document.getElementById("codeGsText");
       const srcEl = document.getElementById("codeGsSource");
@@ -1836,40 +1829,26 @@ function doPost(e) {
     });
 
     document.getElementById("saveSyncSettingsBtn").addEventListener("click", function () {
-      const u = document.getElementById("sheetUrlInput").value.trim();
       const dn = document.getElementById("deviceNameInput").value.trim();
       try {
-        if (u) localStorage.setItem(SHEET_URL_KEY, u); else localStorage.removeItem(SHEET_URL_KEY);
+        try { localStorage.removeItem(SHEET_URL_KEY); } catch (e) {}
         if (dn) localStorage.setItem(DEVICE_LABEL_KEY, dn);
       } catch (e) {}
-      baseServerUpdatedAt = baseServerUpdatedAt; // kekalkan asas; syncOnOpen akan menyegar
       updateSyncUI();
       document.getElementById("syncModal").classList.add("hidden");
-      showToast(u ? "Tetapan sambungan disimpan. Menyemak kandungan terkini di Sheet\u2026" : "URL dikosongkan — buku kembali ke Mod Tempatan.");
-      if (u) syncOnOpen();
+      showToast("Tetapan disimpan. Menyemak kandungan terkini di Sheet\u2026");
+      if (getSheetUrl()) syncOnOpen();
     });
 
     document.getElementById("testSheetBtn").addEventListener("click", async function () {
       const box = document.getElementById("syncTestResult");
-      const u = document.getElementById("sheetUrlInput").value.trim();
+      const u = getSheetUrl();
       box.classList.remove("hidden");
       const fail = function (msg) {
         box.className = "rounded-lg px-3 py-2 font-semibold bg-rose-50 border border-rose-200 text-rose-700";
         box.textContent = msg;
       };
-      if (!u) { fail("Sila tampal URL Web App dahulu."); return; }
-      if (!/^https:\/\/script\.google\.com\/macros\/s\//.test(u)) {
-        fail("URL ini bukan URL Web App Apps Script. Salin URL dari kotak \u201CWeb app URL\u201D selepas Deploy — ia bermula dengan https://script.google.com/macros/s/ dan berakhir dengan /exec.");
-        return;
-      }
-      if (/\/dev\/?$/.test(u)) {
-        fail("URL ini berakhir dengan /dev — itu URL ujian editor yang memerlukan log masuk. Gunakan URL deployment yang berakhir dengan /exec.");
-        return;
-      }
-      if (!/\/exec\/?$/.test(u)) {
-        fail("URL mesti berakhir dengan /exec. Salin semula URL penuh dari kotak \u201CWeb app URL\u201D selepas Deploy.");
-        return;
-      }
+      if (!u) { fail("Sambungan Google Sheet belum ditetapkan dalam app."); return; }
       box.className = "rounded-lg px-3 py-2 font-semibold bg-blue-50 border border-blue-200 text-blue-800";
       box.textContent = "Menguji sambungan\u2026";
       try {
@@ -1889,9 +1868,8 @@ function doPost(e) {
     });
 
     document.getElementById("pushToSheetBtn").addEventListener("click", function () {
-      const u = document.getElementById("sheetUrlInput").value.trim();
-      if (!u) { showToast("Tampal URL Web App dahulu, kemudian Simpan Tetapan."); return; }
-      try { localStorage.setItem(SHEET_URL_KEY, u); } catch (e) {}
+      const u = getSheetUrl();
+      if (!u) { showToast("Sambungan Google Sheet belum ditetapkan dalam app."); return; }
       const dn = document.getElementById("deviceNameInput").value.trim();
       if (dn) { try { localStorage.setItem(DEVICE_LABEL_KEY, dn); } catch (e) {} }
       document.getElementById("syncModal").classList.add("hidden");
