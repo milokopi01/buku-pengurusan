@@ -2,7 +2,7 @@
 <html lang="ms">
 <head>
   <meta charset="UTF-8">
-  <script>const SHEET_WEB_APP_URL_DEFAULT = "https://script.google.com/macros/s/AKfycby-t0CCE4NVMoz-r5wVAgA9C9b6l-uF4nz7lnWMX7Bbe2i7zD5RtFLD75k6vDjAjPtjmg/exec";</script>
+  <script>const SHEET_WEB_APP_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbyLBo__xAjl3Balki7TUKgR8iNR4w_hndYDnJdVtZ7b9mxRm2M4YbeZqotKAqjvc1SO2Q/exec";</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Buku Pengurusan Digital SK Selama (K) 2027</title>
   <link rel="preconnect" href="https://gemini-static.likeky.com/gemini/fonts-googleapis">
@@ -11,6 +11,8 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <style>
     :root {
       --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
@@ -561,6 +563,20 @@
       border-left: 4px solid #10b981;
     }
 
+    /* === MOD LIHAT SAHAJA / MOD EDIT === */
+    .top-header { flex-wrap: wrap; }
+    body.view-only #wordRibbon { display: none !important; }
+    body.view-only .page-meta-actions { display: none !important; }
+    body.view-only #sidebarAddPageBtn,
+    body.view-only #importJsonLabel,
+    body.view-only #resetBookBtn,
+    body.view-only #insertSummaryPageBtn,
+    body.view-only #resetWeightsBtn { display: none !important; }
+    body.view-only .page-content { cursor: default; }
+    body.view-only .staff-photo-wrap { cursor: default !important; box-shadow: none !important; }
+    body.view-only .staff-photo-wrap::after { display: none !important; }
+    body.view-only #weightsGrid input { background: #f1f5f9 !important; color: #94a3b8 !important; }
+
     /* === PRINT TO PDF (NEW BUKU PENGURUSAN) === */
     @media print {
       @page { size: A4 portrait; margin: 10mm; }
@@ -588,7 +604,7 @@
     }
   </style>
 </head>
-<body>
+<body class="view-only">
 
   <!-- ==================== PASSWORD GATE ==================== -->
   <div id="lockScreen">
@@ -644,6 +660,23 @@
         </button>
       </div>
 
+      <!-- MOD: LIHAT SAHAJA / EDIT -->
+      <div class="flex items-center gap-1.5 flex-shrink-0">
+        <span id="modeBadge" class="px-2.5 py-1.5 rounded-lg bg-white/15 text-blue-100 text-[11px] font-extrabold flex items-center gap-1.5 border border-white/25">
+          <i data-lucide="eye" class="w-3.5 h-3.5"></i><span>Mod Lihat Sahaja</span>
+        </span>
+        <button id="editBookBtn" title="Masuk Mod Edit — kata laluan edit diperlukan" class="px-3.5 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-extrabold flex items-center gap-1.5 shadow">
+          <i data-lucide="pencil" class="w-4 h-4"></i><span>Edit Buku</span>
+        </button>
+        <button id="saveBookBtn" title="Simpan semua perubahan sekarang (tempatan + Google Sheet)" class="hidden px-3.5 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-white text-xs font-extrabold items-center gap-1.5 shadow">
+          <i data-lucide="save" class="w-4 h-4"></i><span>Simpan</span>
+        </button>
+        <button id="exitEditBtn" title="Tamatkan Mod Edit dan kembali ke Mod Lihat Sahaja" class="hidden px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-extrabold items-center gap-1.5 shadow">
+          <i data-lucide="lock" class="w-4 h-4"></i><span>Tamat Edit</span>
+        </button>
+        <span id="saveStatusText" class="text-[11px] font-semibold text-blue-100 whitespace-nowrap"></span>
+      </div>
+
       <!-- ACTION BUTTONS -->
       <div class="flex items-center gap-1.5 flex-shrink-0">
         <!-- NAVIGATION & EDIT HISTORY -->
@@ -662,8 +695,8 @@
             <i data-lucide="redo-2" class="w-4 h-4"></i><span class="hidden sm:inline">Redo</span>
           </button>
         </div>
-        <button id="printPdfBtn" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5 shadow">
-          <i data-lucide="printer" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Simpan / Cetak PDF</span>
+        <button id="printPdfBtn" title="Muat turun keseluruhan buku sebagai fail PDF sebenar (A4 Menegak)" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold flex items-center gap-1.5 shadow">
+          <i data-lucide="file-down" class="w-3.5 h-3.5"></i><span class="hidden sm:inline">Simpan PDF</span>
         </button>
         <button id="shareBtn" class="px-2.5 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold flex items-center gap-1">
           <i data-lucide="share-2" class="w-3.5 h-3.5"></i><span class="hidden md:inline">Kongsi</span>
@@ -785,7 +818,7 @@
         <div id="pageNavList" class="flex-1 overflow-y-auto p-2 space-y-1"></div>
         <div class="p-2.5 border-t border-slate-200 bg-white flex flex-wrap gap-1.5">
           <button id="exportJsonBtn" class="flex-1 py-1.5 px-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold">Eksport JSON</button>
-          <label class="flex-1 py-1.5 px-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold text-center cursor-pointer">
+          <label id="importJsonLabel" class="flex-1 py-1.5 px-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold text-center cursor-pointer">
             Import JSON<input id="importJsonInput" type="file" accept=".json" class="hidden">
           </label>
           <button id="resetBookBtn" class="w-full py-1.5 px-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-bold">Set Semula Data Asal</button>
@@ -1046,6 +1079,29 @@
     </div>
   </div>
 
+  <!-- MODAL: KATA LALUAN EDIT BUKU -->
+  <div id="editPwModal" class="modal-backdrop hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">Edit Buku</h3>
+        <button id="closeEditPwModal" class="text-slate-400 hover:text-slate-700 font-bold text-xl">&times;</button>
+      </div>
+      <p class="text-xs text-slate-600">Masukkan kata laluan edit untuk menyunting buku ini. Tanpa kata laluan edit, buku hanya boleh dilihat sahaja.</p>
+      <form id="editPwForm" class="space-y-3">
+        <div>
+          <label for="editPwInput" class="block text-xs font-bold text-slate-700 mb-1">Kata Laluan Edit</label>
+          <input id="editPwInput" type="password" inputmode="numeric" autocomplete="off" placeholder="Masukkan kata laluan edit..."
+            class="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500">
+        </div>
+        <div id="editPwError" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">Kata laluan edit tidak sah. Sila cuba lagi.</div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" id="cancelEditPwBtn" class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-xs font-bold text-white">Masuk Mod Edit</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL: TETAPAN MASTER ADMIN — SAMBUNGAN GOOGLE SHEET + PANDUAN SETUP + Code.gs -->
   <div id="syncModal" class="modal-backdrop hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-2xl w-full shadow-2xl flex flex-col" style="max-height:92vh">
@@ -1112,6 +1168,18 @@
         <button id="conflictReloadBtn" class="w-full px-4 py-2.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-xs font-bold text-white">Muat Semula — Buang Edit Tempatan Saya</button>
         <button id="conflictOverwriteBtn" class="w-full px-4 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-xs font-bold text-white">Teruskan Edit — Tulis Ganti Kandungan Sheet</button>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL: KEMAJUAN JANA PDF -->
+  <div id="pdfProgressModal" class="modal-backdrop hidden fixed inset-0 z-[70] bg-slate-900/70 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-3">
+      <h3 class="text-base font-extrabold text-slate-800">Menjana Fail PDF&hellip;</h3>
+      <p id="pdfProgressText" class="text-xs text-slate-600">Menyediakan halaman buku&hellip;</p>
+      <div class="w-full h-3 rounded-full bg-slate-200 overflow-hidden">
+        <div id="pdfProgressBar" style="width:0%;height:100%;background:#059669;transition:width .3s ease"></div>
+      </div>
+      <p class="text-[11px] text-slate-400">Jangan tutup halaman ini sehingga muat turun PDF bermula.</p>
     </div>
   </div>
 
@@ -1368,6 +1436,11 @@ function doPost(e) {
     const MASTER_ADMIN_PIN_DK = "17d033398cbf379c44d0c92a3cb0aff8c257dde28b5e5f8fb1e6663fe19720d8";
     const APP_PASSWORD_SALT = "10729b614134039c17ca9c152674e77f";
     const APP_PASSWORD_DK = "f2e697e3654a34446fcf0c81311689b6d040f2d9f7bf43a002db9d1f85202a2f";
+    // Kata laluan EDIT buku — kelayakan ketiga yang berasingan (bukan kata laluan buka
+    // buku, bukan PIN Master Admin). Hanya kunci terbitan PBKDF2 bergaram disimpan;
+    // nilai sebenar tidak wujud dalam kod dan tidak dipaparkan di mana-mana UI.
+    const EDIT_PASSWORD_SALT = "029ad11ac6ca70c03e38eefb6ad93fbc";
+    const EDIT_PASSWORD_DK = "4dbfd6ff8c5a7517582984015b00f7e488ed94869efd470a734bd7baba1398d5";
     function hexToBytes(hex) {
       const out = new Uint8Array(hex.length / 2);
       for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.substr(i * 2, 2), 16);
@@ -1390,6 +1463,113 @@ function doPost(e) {
       } catch (e) { return false; }
     }
     let masterAdminUnlocked = false; // sesi Master Admin dalam ingatan sahaja — tamat bila app dikunci atau ditutup
+
+    // ============================================================
+    // === MOD LIHAT SAHAJA / MOD EDIT ===
+    // Lalai selepas log masuk buku: LIHAT SAHAJA. Hanya pengguna yang tahu kata
+    // laluan edit boleh masuk Mod Edit. Semua laluan ubah data (menaip, baris/lajur,
+    // gambar, halaman, Pemberatan, import, set semula, undo/redo) dikawal oleh
+    // editMode — UI disembunyikan melalui kelas body.view-only DAN setiap pengendali
+    // menyemak canEdit() supaya klik/taip dalam Mod Lihat Sahaja tidak mengubah apa-apa.
+    // ============================================================
+    let editMode = false;
+    function canEdit() { return editMode; }
+    function viewOnlyToast() { showToast("Mod Lihat Sahaja — tekan \u201CEdit Buku\u201D dan masukkan kata laluan edit untuk menyunting."); }
+
+    function currentTimeHM() {
+      const d = new Date();
+      return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+    }
+    function setSaveStatus(txt) {
+      const el = document.getElementById("saveStatusText");
+      if (el) el.textContent = txt || "";
+    }
+    // Dipanggil oleh saveState()/saveWeights() pada setiap suntingan dalam Mod Edit:
+    // simpanan tempatan sudah berlaku serta-merta; status menunjukkan proses simpan.
+    function noteEditSaved() {
+      if (!editMode) return;
+      if (!getSheetUrl()) setSaveStatus("Disimpan " + currentTimeHM());
+      else setSaveStatus("Menyimpan\u2026");
+    }
+
+    function applyEditMode() {
+      document.body.classList.toggle("view-only", !editMode);
+      const badge = document.getElementById("modeBadge");
+      if (badge) {
+        badge.innerHTML = editMode
+          ? '<i data-lucide="pencil-line" class="w-3.5 h-3.5"></i><span>Mod Edit</span>'
+          : '<i data-lucide="eye" class="w-3.5 h-3.5"></i><span>Mod Lihat Sahaja</span>';
+        badge.className = editMode
+          ? "px-2.5 py-1.5 rounded-lg bg-emerald-500 text-white text-[11px] font-extrabold flex items-center gap-1.5 shadow"
+          : "px-2.5 py-1.5 rounded-lg bg-white/15 text-blue-100 text-[11px] font-extrabold flex items-center gap-1.5 border border-white/25";
+      }
+      const eb = document.getElementById("editBookBtn");
+      const sb = document.getElementById("saveBookBtn");
+      const xb = document.getElementById("exitEditBtn");
+      if (eb) eb.classList.toggle("hidden", editMode);
+      if (sb) { sb.classList.toggle("hidden", !editMode); sb.classList.toggle("flex", editMode); }
+      if (xb) { xb.classList.toggle("hidden", !editMode); xb.classList.toggle("flex", editMode); }
+      if (!editMode) { deselectImage(); closeStaffPhotoMenu(); setSaveStatus(""); }
+      renderBook();
+      renderWeightsEditor();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function enterEditMode() {
+      editMode = true;
+      applyEditMode();
+      showToast("Mod Edit diaktifkan — setiap perubahan disimpan automatik.");
+    }
+    function exitEditMode() {
+      editMode = false;
+      applyEditMode();
+      showToast("Mod Edit ditamatkan — buku kembali ke Mod Lihat Sahaja. Suntingan anda kekal tersimpan.");
+    }
+
+    function openEditPwModal() {
+      const inp = document.getElementById("editPwInput");
+      const err = document.getElementById("editPwError");
+      if (inp) inp.value = "";
+      if (err) err.classList.add("hidden");
+      document.getElementById("editPwModal").classList.remove("hidden");
+      setTimeout(function () { if (inp) inp.focus(); }, 50);
+    }
+    function closeEditPwModal() {
+      document.getElementById("editPwModal").classList.add("hidden");
+    }
+
+    document.getElementById("editBookBtn").addEventListener("click", openEditPwModal);
+    document.getElementById("exitEditBtn").addEventListener("click", exitEditMode);
+    document.getElementById("closeEditPwModal").addEventListener("click", closeEditPwModal);
+    document.getElementById("cancelEditPwBtn").addEventListener("click", closeEditPwModal);
+    document.getElementById("editPwForm").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const inp = document.getElementById("editPwInput");
+      const err = document.getElementById("editPwError");
+      const val = inp ? inp.value : "";
+      if (await verifyCredential(val, EDIT_PASSWORD_SALT, EDIT_PASSWORD_DK)) {
+        if (err) err.classList.add("hidden");
+        closeEditPwModal();
+        enterEditMode();
+      } else {
+        if (err) err.classList.remove("hidden");
+        if (inp) { inp.value = ""; inp.focus(); }
+      }
+    });
+    // Butang Simpan manual (besar, bar atas — Mod Edit sahaja): simpan tempatan serta-merta
+    // + paksa simpan ke Google Sheet sekarang, dengan pengesahan "Disimpan".
+    document.getElementById("saveBookBtn").addEventListener("click", async function () {
+      if (!editMode) return;
+      saveState();
+      saveWeights();
+      if (!getSheetUrl()) {
+        setSaveStatus("Disimpan " + currentTimeHM());
+        showToast("Disimpan dalam peranti ini.");
+        return;
+      }
+      setSaveStatus("Menyimpan\u2026");
+      await doSheetSave(false);
+    });
 
     const DEFAULT_WEIGHTS = [
       { id: "pengerusi", label: "Pengerusi / Guru Besar / YDP", points: 10 },
@@ -1498,11 +1678,13 @@ function doPost(e) {
 
     function saveState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(pages)); } catch (e) {}
+      noteEditSaved();
       scheduleSheetSave();
     }
 
     function saveWeights() {
       try { localStorage.setItem(WEIGHTS_KEY, JSON.stringify(weights)); } catch (e) {}
+      noteEditSaved();
       scheduleSheetSave();
     }
 
@@ -1799,6 +1981,7 @@ function doPost(e) {
           syncDirty = false;
           persistSyncMeta();
           setSyncStatus("");
+          setSaveStatus("Disimpan " + currentTimeHM());
           showToast("Disimpan ke Google Sheet — semua pengguna akan nampak perubahan ini.");
           return true;
         }
@@ -2085,6 +2268,7 @@ function doPost(e) {
     }
 
     function doUndo() {
+      if (!editMode) { viewOnlyToast(); return; }
       if (!undoStack.length) { showToast("Tiada suntingan untuk diundurkan."); return; }
       redoStack.push(snapshotState());
       const prev = undoStack.pop();
@@ -2093,6 +2277,7 @@ function doPost(e) {
     }
 
     function doRedo() {
+      if (!editMode) { viewOnlyToast(); return; }
       if (!redoStack.length) { showToast("Tiada suntingan untuk dibuat semula."); return; }
       undoStack.push(snapshotState());
       if (undoStack.length > HISTORY_LIMIT) undoStack.shift();
@@ -2234,8 +2419,10 @@ function doPost(e) {
         navStack = [activePageIndex];
         navPos = 0;
         updateHistoryButtons();
+        editMode = false; // lalai selepas log masuk: Mod Lihat Sahaja
+        applyEditMode();
         if (window.lucide) lucide.createIcons();
-        showToast("Selamat datang ke Buku Pengurusan Digital SK Selama (K)!");
+        showToast("Selamat datang ke Buku Pengurusan Digital SK Selama (K)! Buku dibuka dalam Mod Lihat Sahaja — tekan \u201CEdit Buku\u201D untuk menyunting.");
         syncOnOpen();
       } else {
         err.classList.remove("hidden");
@@ -2245,6 +2432,9 @@ function doPost(e) {
 
     document.getElementById("lockBtn").addEventListener("click", () => {
       masterAdminUnlocked = false; // sesi Master Admin tamat bila buku dikunci
+      editMode = false; // sesi Mod Edit turut tamat bila buku dikunci
+      document.getElementById("editPwModal").classList.add("hidden");
+      applyEditMode();
       document.getElementById("syncModal").classList.add("hidden");
       document.getElementById("masterPinModal").classList.add("hidden");
       document.getElementById("pwInput").value = "";
@@ -2312,7 +2502,7 @@ function doPost(e) {
               class="bg-transparent border-b border-transparent hover:border-slate-400 focus:border-white focus:outline-none text-xs font-bold text-white w-48 sm:w-64 truncate">
             <span class="text-[10px] text-slate-300 hidden sm:inline">(${escapeHtml(p.section)})</span>
           </div>
-          <div class="flex items-center gap-1">
+          <div class="flex items-center gap-1 page-meta-actions">
             <button type="button" data-act="up" data-idx="${idx}" title="Naikkan Halaman" class="px-1.5 py-0.5 rounded bg-slate-600 hover:bg-slate-500 text-[11px]">&#9650;</button>
             <button type="button" data-act="down" data-idx="${idx}" title="Turunkan Halaman" class="px-1.5 py-0.5 rounded bg-slate-600 hover:bg-slate-500 text-[11px]">&#9660;</button>
             <button type="button" data-act="dup" data-idx="${idx}" title="Duplikat Halaman" class="px-2 py-0.5 rounded bg-slate-600 hover:bg-blue-600 text-[11px] font-semibold">Duplikat</button>
@@ -2332,12 +2522,12 @@ function doPost(e) {
 
         const content = document.createElement("div");
         content.className = "page-content";
-        content.contentEditable = "true";
+        content.contentEditable = editMode ? "true" : "false";
         content.dataset.pageIdx = idx;
         const cleanHtml = sanitizeHtml(p.html);
         if (cleanHtml !== p.html) p.html = cleanHtml;
         content.innerHTML = cleanHtml;
-        content.querySelectorAll(".staff-photo-wrap").forEach(w => { w.title = "Klik gambar untuk tukar"; });
+        content.querySelectorAll(".staff-photo-wrap").forEach(w => { w.title = editMode ? "Klik gambar untuk tukar" : ""; });
 
         content.addEventListener("focus", () => {
           beginSession();
@@ -2348,6 +2538,7 @@ function doPost(e) {
         });
 
         content.addEventListener("input", () => {
+          if (!editMode) return;
           checkpointSession();
           pages[idx].html = content.innerHTML;
           saveState();
@@ -2355,6 +2546,7 @@ function doPost(e) {
 
         // Paste image from external clipboard
         content.addEventListener("paste", (ev) => {
+          if (!editMode) return;
           const items = (ev.clipboardData || window.clipboardData)?.items;
           if (!items) return;
           for (let i = 0; i < items.length; i++) {
@@ -2370,6 +2562,7 @@ function doPost(e) {
         // Drag & drop image from desktop
         content.addEventListener("dragover", (ev) => { ev.preventDefault(); });
         content.addEventListener("drop", (ev) => {
+          if (!editMode) return;
           const files = ev.dataTransfer?.files;
           if (files && files.length > 0 && files[0].type.startsWith("image/")) {
             ev.preventDefault();
@@ -2380,6 +2573,7 @@ function doPost(e) {
         // Foto staf (Direktori Bergambar): klik buka menu Tukar/Buang Gambar
         // Select image for resize/align/delete
         content.addEventListener("click", (ev) => {
+          if (!editMode) { deselectImage(); return; }
           const staffWrap = ev.target && ev.target.closest ? ev.target.closest(".staff-photo-wrap") : null;
           if (staffWrap && content.contains(staffWrap)) {
             ev.preventDefault();
@@ -2410,8 +2604,10 @@ function doPost(e) {
 
       // Bind page meta actions
       canvas.querySelectorAll("input[data-title-idx]").forEach(inp => {
+        inp.readOnly = !editMode;
         inp.addEventListener("focus", () => beginSession());
         inp.addEventListener("input", () => {
+          if (!editMode) return;
           checkpointSession();
           const i = parseInt(inp.dataset.titleIdx, 10);
           pages[i].title = inp.value;
@@ -2421,6 +2617,7 @@ function doPost(e) {
       });
       canvas.querySelectorAll("button[data-act]").forEach(btn => {
         btn.addEventListener("click", () => {
+          if (!editMode) return;
           const act = btn.dataset.act;
           const i = parseInt(btn.dataset.idx, 10);
           if (act === "up" && i > 0) {
@@ -2457,6 +2654,7 @@ function doPost(e) {
     }
 
     function insertImageFileIntoEditor(file, contentEl, pageIdx) {
+      if (!editMode) { viewOnlyToast(); return; }
       if (!file) return;
       if (file.type && !file.type.startsWith("image/")) { showToast("Sila pilih fail gambar sahaja."); return; }
       compressImageFile(file, 1600, async (dataUrl) => {
@@ -2512,6 +2710,7 @@ function doPost(e) {
     let staffPhotoTarget = null; // { wrap, contentEl, pageIdx }
 
     function openStaffPhotoMenu(wrap, contentEl, pageIdx) {
+      if (!editMode) return;
       deselectImage();
       staffPhotoTarget = { wrap: wrap, contentEl: contentEl, pageIdx: pageIdx };
       const card = wrap.closest(".staff-card");
@@ -2562,6 +2761,7 @@ function doPost(e) {
     }
 
     function removeStaffPhoto() {
+      if (!editMode) { closeStaffPhotoMenu(); return; }
       if (!staffPhotoTarget || !document.contains(staffPhotoTarget.wrap)) { closeStaffPhotoMenu(); return; }
       const wrap = staffPhotoTarget.wrap, contentEl = staffPhotoTarget.contentEl, pageIdx = staffPhotoTarget.pageIdx;
       guardDiscreteEdit();
@@ -2581,6 +2781,7 @@ function doPost(e) {
     document.getElementById("staffPhotoInput").addEventListener("change", (ev) => {
       const file = ev.target.files && ev.target.files[0];
       ev.target.value = "";
+      if (!editMode) return;
       if (!file) return;
       if (!file.type || !file.type.startsWith("image/")) { showToast("Sila pilih fail gambar sahaja."); return; }
       let staffLabel = "Foto Staf";
@@ -2614,6 +2815,7 @@ function doPost(e) {
     document.addEventListener("scroll", closeStaffPhotoMenu, true);
 
     document.getElementById("imgToolbar").addEventListener("click", (ev) => {
+      if (!editMode) return;
       if (!selectedImageEl) return;
       const btn = ev.target.closest("button");
       if (!btn) return;
@@ -2640,6 +2842,7 @@ function doPost(e) {
     document.querySelectorAll(".rb-btn[data-cmd]").forEach(btn => {
       btn.addEventListener("mousedown", (e) => e.preventDefault());
       btn.addEventListener("click", () => {
+        if (!editMode) return;
         guardDiscreteEdit();
         document.execCommand(btn.dataset.cmd, false, null);
         syncActivePageHtml();
@@ -2647,22 +2850,26 @@ function doPost(e) {
     });
 
     document.getElementById("fontFamilySelect").addEventListener("change", (e) => {
+      if (!editMode) return;
       guardDiscreteEdit();
       document.execCommand("fontName", false, e.target.value);
       syncActivePageHtml();
     });
     document.getElementById("fontSizeSelect").addEventListener("change", (e) => {
+      if (!editMode) return;
       guardDiscreteEdit();
       document.execCommand("fontSize", false, e.target.value);
       syncActivePageHtml();
     });
     document.getElementById("foreColorPicker").addEventListener("input", (e) => {
+      if (!editMode) return;
       if (sessionSnapshot !== null) checkpointSession();
       else if (!colorGuardDone) { pushHistory(); colorGuardDone = true; }
       document.execCommand("foreColor", false, e.target.value);
       syncActivePageHtml();
     });
     document.getElementById("hiliteColorPicker").addEventListener("input", (e) => {
+      if (!editMode) return;
       if (sessionSnapshot !== null) checkpointSession();
       else if (!colorGuardDone) { pushHistory(); colorGuardDone = true; }
       document.execCommand("hiliteColor", false, e.target.value);
@@ -2672,11 +2879,13 @@ function doPost(e) {
     document.getElementById("hiliteColorPicker").addEventListener("change", () => { colorGuardDone = false; });
 
     function syncActivePageHtml() {
+      if (!editMode) return;
       const el = document.querySelector(`.page-content[data-page-idx="${activePageIndex}"]`);
       if (el) { pages[activePageIndex].html = el.innerHTML; saveState(); }
     }
 
     document.getElementById("activeThemeSelect").addEventListener("change", (e) => {
+      if (!editMode) { if (pages[activePageIndex]) e.target.value = pages[activePageIndex].theme || "theme-royal"; return; }
       if (!pages[activePageIndex]) return;
       pushHistory();
       pages[activePageIndex].theme = e.target.value;
@@ -2691,6 +2900,7 @@ function doPost(e) {
 
     // Table insertion & row/col tools
     document.getElementById("insertTableBtn").addEventListener("click", () => {
+      if (!editMode) return;
       const tbl = `<table class="styled-table"><thead><tr><th>BIL</th><th>NAMA / PERKARA</th><th>JAWATAN / CATATAN</th></tr></thead><tbody><tr><td>1</td><td>Masukkan maklumat...</td><td>Ahli Jawatankuasa</td></tr><tr><td>2</td><td>Masukkan maklumat...</td><td>Ahli Jawatankuasa</td></tr></tbody></table><p></p>`;
       const el = document.querySelector(`.page-content[data-page-idx="${activePageIndex}"]`);
       if (el) {
@@ -2710,6 +2920,7 @@ function doPost(e) {
     }
 
     document.getElementById("addRowBtn").addEventListener("click", () => {
+      if (!editMode) return;
       const cell = getSelectionTableCell();
       if (!cell) { showToast("Klik di dalam mana-mana jadual terlebih dahulu."); return; }
       pushHistory();
@@ -2722,6 +2933,7 @@ function doPost(e) {
     });
 
     document.getElementById("addColBtn").addEventListener("click", () => {
+      if (!editMode) return;
       const cell = getSelectionTableCell();
       if (!cell) { showToast("Klik di dalam mana-mana jadual terlebih dahulu."); return; }
       pushHistory();
@@ -2737,6 +2949,7 @@ function doPost(e) {
     });
 
     document.getElementById("delRowBtn").addEventListener("click", () => {
+      if (!editMode) return;
       const cell = getSelectionTableCell();
       if (!cell) { showToast("Klik di dalam baris jadual yang hendak dipadam."); return; }
       const tr = cell.closest("tr");
@@ -2751,6 +2964,7 @@ function doPost(e) {
     document.getElementById("imgUploadInput").addEventListener("change", (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
+      if (!editMode) { e.target.value = ""; viewOnlyToast(); return; }
       const el = document.querySelector(`.page-content[data-page-idx="${activePageIndex}"]`);
       if (el) insertImageFileIntoEditor(file, el, activePageIndex);
       e.target.value = "";
@@ -2758,6 +2972,7 @@ function doPost(e) {
 
     // === ADD NEW PAGE MODAL ===
     function openAddPageModal() {
+      if (!editMode) { viewOnlyToast(); return; }
       document.getElementById("newPageTitle").value = "";
       document.getElementById("addPageModal").classList.remove("hidden");
     }
@@ -2767,6 +2982,7 @@ function doPost(e) {
     document.getElementById("cancelAddPageBtn").addEventListener("click", () => document.getElementById("addPageModal").classList.add("hidden"));
 
     document.getElementById("confirmAddPageBtn").addEventListener("click", () => {
+      if (!editMode) return;
       const title = document.getElementById("newPageTitle").value.trim() || "Halaman Baharu";
       const section = document.getElementById("newPageSection").value.trim() || "Tambahan Baharu";
       const tpl = document.getElementById("newPageTemplate").value;
@@ -3051,7 +3267,7 @@ function doPost(e) {
         div.innerHTML = `
           <label class="text-[11px] font-bold text-slate-700 leading-snug">${escapeHtml(w.label)}</label>
           <div class="flex items-center gap-1.5">
-            <input type="number" min="0" max="50" step="1" value="${w.points}" data-w-idx="${idx}"
+            <input type="number" min="0" max="50" step="1" value="${w.points}" data-w-idx="${idx}" ${editMode ? "" : "disabled"}
               class="w-16 px-2 py-1 text-xs font-extrabold text-blue-900 bg-white border border-slate-300 rounded-lg">
             <span class="text-[11px] text-slate-500 font-semibold">mata</span>
           </div>
@@ -3061,6 +3277,7 @@ function doPost(e) {
       grid.querySelectorAll("input[data-w-idx]").forEach(inp => {
         inp.addEventListener("focus", () => beginSession());
         inp.addEventListener("input", () => {
+          if (!editMode) return;
           checkpointSession();
           const i = parseInt(inp.dataset.wIdx, 10);
           weights[i].points = Math.max(0, Number(inp.value) || 0);
@@ -3187,6 +3404,7 @@ function doPost(e) {
 
     // Insert Workload Summary Page into Book for PDF Export
     document.getElementById("insertSummaryPageBtn").addEventListener("click", () => {
+      if (!editMode) { viewOnlyToast(); return; }
       calculateWorkload();
       const rowsHtml = lastWorkloadResults.map((r, i) => `
         <tr>
@@ -3258,6 +3476,7 @@ function doPost(e) {
     document.getElementById("teacherSearchInput").addEventListener("input", () => renderWorkloadDashboard(lastWorkloadResults));
     document.getElementById("tierFilterSelect").addEventListener("change", () => renderWorkloadDashboard(lastWorkloadResults));
     document.getElementById("resetWeightsBtn").addEventListener("click", () => {
+      if (!editMode) { viewOnlyToast(); return; }
       pushHistory();
       weights = JSON.parse(JSON.stringify(DEFAULT_WEIGHTS));
       saveWeights();
@@ -3275,38 +3494,112 @@ function doPost(e) {
       renderBook();
     });
 
-    // Print / Save PDF — jana fail HTML buku penuh yang sedia cetak untuk dimuat turun
-    // (paparan terbenam tidak menyokong cetakan terus dari dalam app)
-    document.getElementById("printPdfBtn").addEventListener("click", () => {
-      const wasSingle = singlePageMode;
-      switchTab("book");
-      if (wasSingle) {
-        singlePageMode = false;
-        renderBook();
+    // Simpan PDF — jana fail PDF SEBENAR (A4 Menegak) dan muat turun terus.
+    // Setiap halaman buku (.a4-sheet) dirakam sebagai gambar dengan html2canvas
+    // dan disusun satu muka surat A4 setiap halaman dalam jsPDF.
+    let pdfGenerating = false;
+    document.getElementById("printPdfBtn").addEventListener("click", async () => {
+      if (pdfGenerating) return;
+      if (typeof html2canvas !== "function" || !(window.jspdf && window.jspdf.jsPDF)) {
+        showToast("Pustaka PDF tidak dapat dimuatkan — semak sambungan internet anda dan cuba lagi.");
+        return;
       }
-      deselectImage();
-      setTimeout(() => {
-        try {
-          const styles = Array.from(document.querySelectorAll("style")).map(s => s.textContent).join("\n");
-          const links = Array.from(document.querySelectorAll('link[rel="stylesheet"]')).map(l => '<link rel="stylesheet" href="' + l.href + '">').join("\n");
-          const sheetsHtml = document.getElementById("bookCanvas").innerHTML;
-          const docHtml = "<!DOCTYPE html>\n<html lang=\"ms\">\n<head>\n<meta charset=\"UTF-8\">\n<title>Buku Pengurusan SK Selama (K) 2027 — Sedia Cetak</title>\n" + links + "\n<style>\n" + styles + "\n@page { size: A4 portrait; margin: 0; }\nbody { background: #ffffff !important; }\n</style>\n</head>\n<body>\n<div id=\"bookCanvas\" style=\"display:flex;flex-direction:column;align-items:center;gap:0;padding:0;\">" + sheetsHtml + "</div>\n</body>\n</html>";
-          const blob = new Blob([docHtml], { type: "text/html" });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement("a");
-          a.href = url;
-          a.download = "Buku_Pengurusan_SKS_2027_Sedia_Cetak.html";
-          a.click();
-          setTimeout(() => URL.revokeObjectURL(url), 1000);
-          showToast("Fail buku sedia cetak dimuat turun — buka fail itu dan tekan Cetak / Simpan sebagai PDF (A4 Menegak).");
-        } catch (_) {
-          showToast("Maaf, fail cetakan gagal dijana. Gunakan Papar Buku Penuh untuk melihat keseluruhan buku.");
+      pdfGenerating = true;
+      const btn = document.getElementById("printPdfBtn");
+      btn.style.opacity = "0.55";
+      btn.style.pointerEvents = "none";
+      const modal = document.getElementById("pdfProgressModal");
+      const bar = document.getElementById("pdfProgressBar");
+      const txt = document.getElementById("pdfProgressText");
+      const setProgress = (done, total) => {
+        bar.style.width = (total ? Math.round((done / total) * 100) : 0) + "%";
+        txt.textContent = total
+          ? "Memproses halaman " + Math.min(done + 1, total) + " daripada " + total + "…"
+          : "Menyediakan halaman buku…";
+      };
+      const wasSingle = singlePageMode;
+      try {
+        switchTab("book");
+        if (wasSingle) {
+          singlePageMode = false;
+          renderBook();
         }
+        deselectImage();
+        if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+        modal.classList.remove("hidden");
+        setProgress(0, 0);
+        // Tunggu semua gambar dalam buku selesai dimuat supaya tidak kosong dalam PDF
+        const imgs = Array.from(document.querySelectorAll("#bookCanvas img"));
+        await Promise.race([
+          Promise.all(imgs.map(im => (im.complete && im.naturalWidth > 0)
+            ? Promise.resolve()
+            : new Promise(res => { im.addEventListener("load", res, { once: true }); im.addEventListener("error", res, { once: true }); }))),
+          new Promise(res => setTimeout(res, 8000))
+        ]);
+        await new Promise(res => setTimeout(res, 300));
+
+        const sheets = Array.from(document.querySelectorAll("#bookCanvas .a4-sheet"));
+        if (!sheets.length) throw new Error("Tiada halaman buku untuk dijana.");
+        const JsPdfCtor = window.jspdf.jsPDF;
+        const pdf = new JsPdfCtor({ unit: "mm", format: "a4", orientation: "portrait", compress: true });
+        const pageW = pdf.internal.pageSize.getWidth();   // 210mm
+        const pageH = pdf.internal.pageSize.getHeight();  // 297mm
+        let failedPages = 0;
+        for (let i = 0; i < sheets.length; i++) {
+          setProgress(i, sheets.length);
+          let canvas = null;
+          try {
+            canvas = await html2canvas(sheets[i], {
+              scale: 2,
+              useCORS: true,
+              backgroundColor: "#ffffff",
+              logging: false,
+              onclone: (doc) => {
+                doc.querySelectorAll(".a4-sheet").forEach(s => {
+                  s.style.boxShadow = "none";
+                  s.style.borderRadius = "0";
+                });
+                doc.querySelectorAll(".page-content").forEach(c => { c.style.boxShadow = "none"; });
+                doc.querySelectorAll(".img-selected").forEach(im => { im.style.outline = "none"; });
+              }
+            });
+            const imgData = canvas.toDataURL("image/jpeg", 0.92);
+            // Padan dalam satu muka surat A4, kekalkan nisbah, berpusat
+            const ratio = Math.min(pageW / canvas.width, pageH / canvas.height);
+            const wMm = canvas.width * ratio;
+            const hMm = canvas.height * ratio;
+            const xMm = (pageW - wMm) / 2;
+            const yMm = (pageH - hMm) / 2;
+            if (i > 0) pdf.addPage();
+            pdf.addImage(imgData, "JPEG", xMm, yMm, wMm, hMm);
+          } catch (pageErr) {
+            failedPages++;
+            if (i > 0 || failedPages > 1) { /* muka surat semasa kekal kosong */ }
+            if (i > 0) pdf.addPage();
+          } finally {
+            if (canvas) { canvas.width = 0; canvas.height = 0; }
+          }
+          // Beri ruang UI bernafas antara halaman
+          await new Promise(res => setTimeout(res, 10));
+        }
+        setProgress(sheets.length, sheets.length);
+        txt.textContent = "Menyimpan fail PDF…";
+        pdf.save("Buku_Pengurusan_SK_Selama_K_2027.pdf");
+        showToast(failedPages
+          ? "PDF dimuat turun, tetapi " + failedPages + " halaman gagal dirakam. Cuba lagi jika perlu."
+          : "Fail PDF buku penuh (" + sheets.length + " halaman, A4 Menegak) berjaya dimuat turun.");
+      } catch (_) {
+        showToast("Maaf, PDF gagal dijana. Cuba lagi sebentar kemudian.");
+      } finally {
+        modal.classList.add("hidden");
         if (wasSingle) {
           singlePageMode = true;
           renderBook();
         }
-      }, 250);
+        btn.style.opacity = "";
+        btn.style.pointerEvents = "";
+        pdfGenerating = false;
+      }
     });
 
     // Export / Import / Reset JSON
@@ -3326,6 +3619,7 @@ function doPost(e) {
     document.getElementById("importJsonInput").addEventListener("change", (e) => {
       const f = e.target.files?.[0];
       if (!f) return;
+      if (!editMode) { e.target.value = ""; viewOnlyToast(); return; }
       const reader = new FileReader();
       reader.onload = (ev) => {
         try {
@@ -3354,6 +3648,7 @@ function doPost(e) {
     });
 
     document.getElementById("resetBookBtn").addEventListener("click", () => {
+      if (!editMode) { viewOnlyToast(); return; }
       openConfirm("Set Semula Buku Asal?", "Semua suntingan akan dipadam dan dikembalikan kepada kandungan asal Buku Pengurusan 2027.", () => {
         pushHistory();
         pages = JSON.parse(JSON.stringify(INITIAL_PAGES));
