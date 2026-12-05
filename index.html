@@ -2,7 +2,7 @@
 <html lang="ms">
 <head>
   <meta charset="UTF-8">
-  <script>const SHEET_WEB_APP_URL_DEFAULT = "https://script.google.com/macros/s/AKfycby-t0CCE4NVMoz-r5wVAgA9C9b6l-uF4nz7lnWMX7Bbe2i7zD5RtFLD75k6vDjAjPtjmg/exec";</script>
+  <script>const SHEET_WEB_APP_URL_DEFAULT = "https://script.google.com/macros/s/AKfycbyLBo__xAjl3Balki7TUKgR8iNR4w_hndYDnJdVtZ7b9mxRm2M4YbeZqotKAqjvc1SO2Q/exec";</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Buku Pengurusan Digital SK Selama (K) 2027</title>
   <link rel="preconnect" href="https://gemini-static.likeky.com/gemini/fonts-googleapis">
@@ -1743,12 +1743,30 @@ function doPost(e) {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(pages)); } catch (e) {}
       noteEditSaved();
       scheduleSheetSave();
+      scheduleWorkloadRefresh();
     }
 
     function saveWeights() {
       try { localStorage.setItem(WEIGHTS_KEY, JSON.stringify(weights)); } catch (e) {}
       noteEditSaved();
       scheduleSheetSave();
+      scheduleWorkloadRefresh();
+    }
+
+    // === PEMBERATAN HIDUP: kira semula automatik setiap kali buku berubah ===
+    // Semua laluan suntingan (taip, padam/tambah nama atau jawatan, reben, gambar,
+    // tambah/padam halaman, import, muat dari Sheet, Undo/Redo) melalui saveState()
+    // di atas — jadi pengiraan pemberatan sentiasa segerak dengan buku semasa
+    // tanpa perlu tekan butang "Imbas Semula".
+    let workloadRefreshTimer = null;
+    function scheduleWorkloadRefresh() {
+      if (workloadRefreshTimer) clearTimeout(workloadRefreshTimer);
+      workloadRefreshTimer = setTimeout(refreshWorkloadLive, 300);
+    }
+    function refreshWorkloadLive() {
+      workloadRefreshTimer = null;
+      try { calculateWorkload(); } catch (e) {}
+      try { refreshWorkloadSummaryPage(); } catch (e) {}
     }
 
 
@@ -3243,7 +3261,29 @@ function doPost(e) {
 
     function getSignatureTokens(str) {
       const cleaned = stripHonorifics(str);
-      return cleaned.split(" ").filter(t => t.length >= 3 && !STOP_WORDS.has(t));
+      // Lipat huruf berganda (ALIFF -> ALIF, ABDULLAH -> ABDULAH) supaya varian
+      // ejaan nama yang sama padan antara satu sama lain di semua sumber buku.
+      return cleaned.split(" ").filter(t => t.length >= 3 && !STOP_WORDS.has(t)).map(t => t.replace(/(.)\1+/g, "$1"));
+    }
+
+    // Dua token dianggap sama jika tepat sama atau berkongsi 5 huruf pertama
+    function sigTokensMatch(a, b) {
+      return a === b || (a.length >= 5 && b.length >= 5 && (a.startsWith(b.slice(0, 5)) || b.startsWith(a.slice(0, 5))));
+    }
+
+    // Nama dianggap guru yang SAMA jika semua token tandatangan nama yang lebih
+    // pendek terkandung dalam nama yang lebih panjang (kesan serpihan nama dan
+    // varian ejaan). Nama satu-token (serpihan) hanya dilipat pada padanan TEPAT
+    // — elak lipatan salah seperti SHAHIDIN ke SHAHIDAN (orang berbeza).
+    function isSameTeacherSigs(sigsA, sigsB) {
+      if (!sigsA.length || !sigsB.length) return false;
+      // Kes khas yang memang dikenali dalam buku ini: FARAHANA = FARHANA
+      const hasFar = s => s.some(t => t === "FARAHANA" || t === "FARHANA");
+      if (hasFar(sigsA) && hasFar(sigsB)) return true;
+      const shorter = sigsA.length <= sigsB.length ? sigsA : sigsB;
+      const longer = shorter === sigsA ? sigsB : sigsA;
+      if (shorter.length === 1) return longer.some(l => l === shorter[0]);
+      return shorter.every(s => longer.some(l => sigTokensMatch(s, l)));
     }
 
     function buildTeacherRegistry() {
@@ -3256,31 +3296,78 @@ function doPost(e) {
         if (/^(SEMUA|GURU|PENYELARAS|KETUA|TIADA|NAMA|BIL|CUTI)/.test(name)) return;
         const sigs = getSignatureTokens(name);
         if (!sigs.length) return;
+        // Elak entri berganda: varian ejaan / serpihan nama guru yang sudah
+        // didaftarkan dilipat ke entri pertamanya, tidak dibuat entri baharu.
+        if (registry.some(r => isSameTeacherSigs(sigs, r.sigs))) return;
         const key = sigs.slice(0, 2).join("_");
         if (seen.has(key)) return;
         seen.add(key);
         registry.push({ canonical: name, roleHint: roleHint || "Guru / Staf", sigs });
       }
 
-      // 1. Dynamically scan Directory table & Staff cards across all pages (so newly added teachers are auto-detected!)
+      // SATU SUMBER KEBENARAN: daftar guru dibina TERUS daripada kandungan buku
+      // semasa — Direktori (jadual Senarai Nama), Direktori Bergambar (kad staf),
+      // jawatankuasa/panitia, carta organisasi, jadual Guru Kelas dan jadual Guru
+      // Bertugas. TIADA senarai nama berasingan/terhardkod: nama yang dipadam dari
+      // buku hilang dari daftar ini, nama baharu yang ditambah terus masuk.
       const parser = new DOMParser();
       pages.forEach(p => {
+        if (p.id === "p_workload_summary") return; // halaman rumusan dijana DARI daftar — elak gelung
         const doc = parser.parseFromString(p.html, "text/html");
+        // a) Jadual direktori / Senarai Nama Guru dan AKP
         doc.querySelectorAll('table[data-role-source="directory"] tbody tr').forEach(tr => {
           const tds = tr.querySelectorAll("td");
           if (tds.length >= 2) registerTeacher(tds[1].textContent, tds[2]?.textContent?.trim());
         });
+        // b) Direktori Bergambar (kad staf)
         doc.querySelectorAll(".staff-card").forEach(card => {
           const nm = card.querySelector(".staff-name")?.textContent;
           const rows = card.querySelectorAll(".mini-info-table tr");
           const jaw = rows[1]?.querySelectorAll("td")[1]?.textContent?.replace(/^:\s*/, "").trim();
           registerTeacher(nm, jaw);
         });
+        // c–f) Sumber sekunder: jawatankuasa/panitia, carta organisasi, Guru Kelas
+        // dan Guru Bertugas. Nama yang sepadan dengan guru direktori/kad staf
+        // DILIPAT ke entri utama (elak entri berganda akibat ejaan berbeza);
+        // hanya nama yang benar-benar tiada dalam direktori didaftarkan baharu.
+        const registerExternal = (rawName, roleHint) => {
+          const nm = stripHonorifics(rawName);
+          if (!nm || nm.length < 4) return;
+          if (matchTeacher(nm, registry)) return;
+          registerTeacher(nm, roleHint);
+        };
+        // c) Jawatankuasa / panitia (lajur nama pertama setiap baris)
+        doc.querySelectorAll(".jk-block").forEach(blk => {
+          blk.querySelectorAll("tbody tr").forEach(tr => {
+            const tds = tr.querySelectorAll("td");
+            if (!tds.length) return;
+            tds[0].textContent.split("&").forEach(part => registerExternal(part, tds[1]?.textContent?.trim()));
+          });
+        });
+        // d) Carta organisasi
+        doc.querySelectorAll('[data-scan-type="orgchart"] .org-node, [data-scan-type="orgchart"] .org-card').forEach(card => {
+          const nameEl = card.querySelector(".on-name");
+          const roleEl = card.querySelector(".on-role");
+          if (!nameEl) return;
+          nameEl.textContent.split("&").forEach(part => registerExternal(part, roleEl?.textContent?.trim()));
+        });
+        // e) Guru Kelas & Pembantu Guru Kelas
+        doc.querySelectorAll('table[data-scan-type="classteacher"] tbody tr').forEach(tr => {
+          const tds = tr.querySelectorAll("td");
+          if (tds.length >= 2) registerExternal(tds[1].textContent, "Guru Kelas");
+          if (tds.length >= 3) registerExternal(tds[2].textContent, "Pembantu Guru Kelas");
+        });
+        // f) Guru Bertugas Mingguan
+        doc.querySelectorAll('table[data-scan-type="duty"] tbody tr').forEach(tr => {
+          if (tr.classList.contains("row-cuti")) return;
+          const tds = tr.querySelectorAll("td");
+          if (tds.length < 3) return;
+          tds[2].innerHTML.split(/<br\s*\/?>|\n/i).forEach(line => {
+            const clean = line.replace(/<[^>]+>/g, "").replace(/\(.*?\)/g, "").trim();
+            if (clean) registerExternal(clean, "Guru Bertugas Mingguan");
+          });
+        });
       });
-
-      // Ensure known historical/other teachers appearing in committees/duties are also tracked
-      registerTeacher("ROSMAWATI BINTI AMBAK", "GURU PEMULIHAN");
-      registerTeacher("WAN MAIZURA BT WAN MAHMUD", "PENTADBIR / GURU");
 
       return registry;
     }
@@ -3484,6 +3571,10 @@ function doPost(e) {
       if (results.length) {
         document.getElementById("kpiHighest").textContent = results[0].name;
         document.getElementById("kpiHighestPts").textContent = `${results[0].totalPoints} mata (${results[0].tasks.length} tugas)`;
+      } else {
+        // Keadaan kosong: SEMUA nama guru telah dipadam dari buku
+        document.getElementById("kpiHighest").textContent = "Tiada guru dikesan";
+        document.getElementById("kpiHighestPts").textContent = "0 mata (0 tugas)";
       }
 
       // Tier helper
@@ -3499,6 +3590,7 @@ function doPost(e) {
       const tierF = document.getElementById("tierFilterSelect").value;
       const tbody = document.getElementById("workloadTableBody");
       tbody.innerHTML = "";
+      let shownRows = 0;
 
       results.forEach((r, idx) => {
         const tier = getTier(r.totalPoints);
@@ -3520,7 +3612,21 @@ function doPost(e) {
           </td>
         `;
         tbody.appendChild(tr);
+        shownRows++;
       });
+
+      if (!results.length) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td colspan="6" class="p-6 text-center">
+          <div class="font-extrabold text-slate-700 text-sm">Tiada nama guru dalam buku buat masa ini</div>
+          <div class="text-slate-500 mt-1">Pengiraan pemberatan ialah 0 guru &bull; 0 jawatan. Tambah nama guru dalam Direktori Bergambar atau Senarai Nama Guru dan AKP — pengiraan baharu akan dibuat secara automatik.</div>
+        </td>`;
+        tbody.appendChild(tr);
+      } else if (!shownRows) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td colspan="6" class="p-6 text-center text-slate-500 font-semibold">Tiada padanan untuk carian / tapisan semasa.</td>`;
+        tbody.appendChild(tr);
+      }
 
       tbody.querySelectorAll("button[data-td-idx]").forEach(btn => {
         btn.addEventListener("click", () => {
@@ -3529,11 +3635,14 @@ function doPost(e) {
         });
       });
 
-      // Render Chart.js
+      // Render Chart.js — langkau semasa paparan analisis disembunyikan (kira
+      // semula berlaku semasa bertukar tab) atau tiada guru langsung.
       const topList = results.slice(0, 24);
+      const workloadHidden = document.getElementById("workloadView").classList.contains("hidden");
+      if (workloadHidden) return;
       const ctx = document.getElementById("workloadChart").getContext("2d");
-      if (workloadChartInstance) workloadChartInstance.destroy();
-      if (window.Chart) {
+      if (workloadChartInstance) { workloadChartInstance.destroy(); workloadChartInstance = null; }
+      if (window.Chart && topList.length) {
         workloadChartInstance = new Chart(ctx, {
           type: "bar",
           data: {
@@ -3587,20 +3696,18 @@ function doPost(e) {
 
     document.getElementById("closeTdModal").addEventListener("click", () => document.getElementById("teacherDetailModal").classList.add("hidden"));
 
-    // Insert Workload Summary Page into Book for PDF Export
-    document.getElementById("insertSummaryPageBtn").addEventListener("click", () => {
-      if (!editMode) { viewOnlyToast(); return; }
-      calculateWorkload();
-      const rowsHtml = lastWorkloadResults.map((r, i) => `
+    // Bina HTML halaman Rumusan Pemberatan daripada hasil kiraan TERKINI
+    function buildWorkloadSummaryHtml() {
+      const rowsHtml = lastWorkloadResults.length ? lastWorkloadResults.map((r, i) => `
         <tr>
           <td style="text-align:center">${i + 1}</td>
           <td><strong>${escapeHtml(r.name)}</strong></td>
           <td style="text-align:center">${r.tasks.length}</td>
           <td style="text-align:center"><strong>${r.totalPoints}</strong></td>
         </tr>
-      `).join("");
+      `).join("") : `<tr><td colspan="4" style="text-align:center">Tiada nama guru dalam buku buat masa ini — 0 guru, 0 jawatan.</td></tr>`;
       const weightNote = weights.map(w => `${w.label.split("/")[0].trim()}: ${w.points}m`).join(" &bull; ");
-      const summaryHtml = `
+      return `
         <div class="page-banner">
           <div class="banner-tag">ANALISIS AUTOMATIK &bull; PENTADBIRAN</div>
           <h2>RUMUSAN PEMBERATAN TUGAS GURU &amp; AKP</h2>
@@ -3614,6 +3721,32 @@ function doPost(e) {
           <tbody>${rowsHtml}</tbody>
         </table>
       `;
+    }
+
+    // Halaman Rumusan (jika sudah disisipkan ke dalam buku) ikut dikemas kini
+    // secara automatik setiap kali kiraan berubah — tanpa sejarah Undo berasingan
+    // dan tanpa memanggil saveState() semula (elak gelung).
+    let summaryRefreshGuard = false;
+    function refreshWorkloadSummaryPage() {
+      if (summaryRefreshGuard) return;
+      const idx = pages.findIndex(p => p.id === "p_workload_summary");
+      if (idx < 0) return;
+      const html = buildWorkloadSummaryHtml();
+      if (pages[idx].html === html) return;
+      summaryRefreshGuard = true;
+      pages[idx].html = html;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(pages)); } catch (e) {}
+      scheduleSheetSave();
+      const el = document.querySelector('.page-content[data-page-idx="' + idx + '"]');
+      if (el && !el.contains(document.activeElement)) el.innerHTML = sanitizeHtml(html);
+      summaryRefreshGuard = false;
+    }
+
+    // Insert Workload Summary Page into Book for PDF Export
+    document.getElementById("insertSummaryPageBtn").addEventListener("click", () => {
+      if (!editMode) { viewOnlyToast(); return; }
+      calculateWorkload();
+      const summaryHtml = buildWorkloadSummaryHtml();
       const existingIdx = pages.findIndex(p => p.id === "p_workload_summary");
       const pageObj = { id: "p_workload_summary", title: "Rumusan Pemberatan Tugas Guru", section: "Analisis Pemberatan", theme: "theme-indigo", type: "content", html: summaryHtml };
       pushHistory();
